@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { catchError, Subscription, finalize, forkJoin, map, of } from 'rxjs';
 import { Item, Items } from '../../services/items';
 import { CreateTaskRequest, Tasks, Task, TaskPriority } from '../../services/tasks';
-import { User, Users } from '../../services/users';
+import { AssignableUser, Users } from '../../services/users';
 import { LanguageService } from '../../i18n/language.service';
 import type { TasksTranslationKey } from '../../i18n/tasks.translations';
 
@@ -37,7 +37,7 @@ export class TasksPage implements OnInit, OnDestroy {
   summary: TaskSummary = this.getEmptySummary();
 
   items: Item[] = [];
-  users: User[] = [];
+  users: AssignableUser[] = [];
 
   newTask = this.getEmptyTaskForm();
 
@@ -167,22 +167,15 @@ export class TasksPage implements OnInit, OnDestroy {
 
     this.formDataRequest = forkJoin({
       items: this.itemsService.findAll().pipe(
-        catchError((error) => {
-          console.error('Erreur chargement items:', error);
+        catchError(() => {
+          this.formErrorMessageKey = 'tasks.error.loadOptions';
           return of([] as Item[]);
         })
       ),
       users: this.usersService.findActive().pipe(
-        catchError((error) => {
-          if (error.status === 403) {
-            console.error(
-              'Accès refusé aux utilisateurs (403). Testez avec un compte ADMIN.'
-            );
-          } else {
-            console.error('Erreur chargement utilisateurs:', error);
-          }
-
-          return of([] as User[]);
+        catchError(() => {
+          this.formErrorMessageKey = 'tasks.error.loadOptions';
+          return of([] as AssignableUser[]);
         })
       )
     })

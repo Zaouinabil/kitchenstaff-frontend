@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 
 export interface User {
   id: number;
@@ -8,6 +8,11 @@ export interface User {
   email: string;
   role: string;
   active: boolean;
+}
+
+export interface AssignableUser {
+  id: number;
+  name: string;
 }
 
 @Injectable({
@@ -24,10 +29,10 @@ export class Users {
     });
   }
 
-  findActive(): Observable<User[]> {
-    return this.findAll().pipe(
-      map((users) => users.filter((user) => user.active))
-    );
+  findActive(): Observable<AssignableUser[]> {
+    return this.http.get<AssignableUser[]>(`${this.apiUrl}/assignable`, {
+      headers: this.getHeaders()
+    });
   }
 
   private getHeaders(): HttpHeaders {

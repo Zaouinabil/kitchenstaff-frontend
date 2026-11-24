@@ -1,0 +1,81 @@
+<main class="dashboard-page">
+  <header class="dashboard-header">
+    <div>
+      <h1>{{ i18n.t('dashboard.title') }}</h1>
+      <p>{{ i18n.t('dashboard.description') }}</p>
+    </div>
+    <button type="button" (click)="loadSummary()" [disabled]="loading">
+      {{ i18n.t('tasks.refresh') }}
+    </button>
+  </header>
+
+  <div class="date-filter">
+    <label for="dashboard-date">{{ i18n.t('tasks.date') }}</label>
+    <input
+      id="dashboard-date"
+      type="date"
+      required
+      [ngModel]="selectedDate"
+      (ngModelChange)="changeDate($event)"
+      [attr.aria-invalid]="errorKey === 'dashboard.error.invalidDate' ? 'true' : null"
+      [attr.aria-describedby]="errorKey === 'dashboard.error.invalidDate' ? 'dashboard-error' : null"
+    />
+    <button type="button" class="secondary-button" (click)="showToday()">
+      {{ i18n.t('tasks.filters.today') }}
+    </button>
+  </div>
+
+  <section class="summary-section" aria-labelledby="summary-heading" [attr.aria-busy]="loading">
+    <h2 id="summary-heading">{{ i18n.t('tasks.summary.label') }}</h2>
+
+    @if (loading) {
+      <p class="loading-message" role="status">{{ i18n.t('dashboard.loading') }}</p>
+    } @else if (errorKey) {
+      <div class="error-panel">
+        <p id="dashboard-error" role="alert">{{ i18n.t(errorKey) }}</p>
+        @if (errorKey === 'dashboard.error.load') {
+          <button type="button" (click)="loadSummary()">{{ i18n.t('dashboard.retry') }}</button>
+        }
+      </div>
+    } @else if (summary) {
+      <div class="tasks-summary">
+        <article class="summary-card summary-total">
+          <span>{{ i18n.t('tasks.summary.total') }}</span>
+          <strong>{{ i18n.formatNumber(summary.total) }}</strong>
+        </article>
+        <article class="summary-card summary-todo">
+          <span>{{ i18n.t('tasks.summary.todo') }}</span>
+          <strong>{{ i18n.formatNumber(summary.todo) }}</strong>
+        </article>
+        <article class="summary-card summary-progress">
+          <span>{{ i18n.t('tasks.summary.inProgress') }}</span>
+          <strong>{{ i18n.formatNumber(summary.inProgress) }}</strong>
+        </article>
+        <article class="summary-card summary-completed">
+          <span>{{ i18n.t('tasks.summary.completed') }}</span>
+          <strong>{{ i18n.formatNumber(summary.completed) }}</strong>
+        </article>
+        <article class="summary-card summary-cancelled">
+          <span>{{ i18n.t('tasks.summary.cancelled') }}</span>
+          <strong>{{ i18n.formatNumber(summary.cancelled) }}</strong>
+        </article>
+      </div>
+    }
+  </section>
+
+  <section class="functions-section" aria-labelledby="functions-heading">
+    <h2 id="functions-heading">{{ i18n.t('dashboard.functionsLabel') }}</h2>
+    <div class="function-links">
+      <a class="function-card" routerLink="/tasks" [queryParams]="dateQueryParams">
+        <span class="card-heading">{{ i18n.t('dashboard.viewTasks') }} <span aria-hidden="true">→</span></span>
+        <span class="card-description">{{ i18n.t('dashboard.viewTasksDescription') }}</span>
+      </a>
+      @if (canCreateTask) {
+        <a class="function-card create-link" routerLink="/tasks/new" [queryParams]="dateQueryParams">
+          <span class="card-heading">{{ i18n.t('dashboard.newTask') }} <span aria-hidden="true">→</span></span>
+          <span class="card-description">{{ i18n.t('dashboard.newTaskDescription') }}</span>
+        </a>
+      }
+    </div>
+  </section>
+</main>

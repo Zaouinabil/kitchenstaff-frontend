@@ -9,13 +9,13 @@ export interface Task {
   categoryId: number;
   categoryName: string;
   quantity: number;
-  unit: string;
+  itemUnit: string;
   priority: string;
   status: string;
-  comment: string;
+  comment: string | null;
   taskDate: string;
-  assignedUserId: number;
-  assignedUserName: string;
+  assignedUserId: number | null;
+  assignedUserName: string | null;
 }
 
 export type TaskPriority = 'BASSE' | 'NORMALE' | 'HAUTE' | 'URGENTE';

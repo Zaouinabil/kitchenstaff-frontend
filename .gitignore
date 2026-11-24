@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Local credentials and private exports
+.local/
+.env
+.env.*
+!.env.example
+*.sql

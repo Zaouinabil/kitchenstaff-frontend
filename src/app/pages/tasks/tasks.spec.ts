@@ -101,7 +101,7 @@ describe('TasksPage', () => {
         categoryName: 'Légumes', active: true
       }];
       component.users = [{
-        id: 3, name: 'Commis Cuisine', email: 'commis@kitchenstaff.test', role: 'COMMIS', active: true
+        id: 3, name: 'Commis Cuisine'
       }];
       component.newTask = {
         itemId: 1, assignedUserId: 3, quantity: 1.5, priority: 'NORMALE',
@@ -136,5 +136,76 @@ describe('TasksPage', () => {
     language.setLanguage('nl');
     await fixture.whenStable();
     expect(element.querySelector('.tasks-page > .success')?.textContent?.trim()).toBe('Taak aangemaakt.');
+  });
+
+  it('lets a CHEF assign a task using the limited user endpoint and renders the API item unit', async () => {
+    fixture.destroy();
+    localStorage.setItem('token', 'chef-test-token');
+    localStorage.setItem('userRole', 'CHEF');
+    TestBed.inject(LanguageService).setLanguage('en');
+    fixture = TestBed.createComponent(TasksPage);
+    component = fixture.componentInstance;
+    fixture.autoDetectChanges();
+
+    const users = http.expectOne('http://localhost:8080/api/v1/users/assignable');
+    expect(users.request.headers.get('Authorization')).toBe('Bearer chef-test-token');
+    http.expectNone('http://localhost:8080/api/v1/users');
+    zone.run(() => {
+      users.flush([{ id: 3, name: 'Commis Cuisine' }]);
+      http.expectOne('http://localhost:8080/api/v1/items').flush([{
+        id: 1, name: 'Préparer les carottes', unit: 'kg', categoryId: 1,
+        categoryName: 'Légumes', active: true
+      }]);
+      http.expectOne((request) => request.url.endsWith('/tasks')).flush([]);
+    });
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector<HTMLButtonElement>('.create-task-form button[type="submit"]')?.disabled)
+      .toBe(false);
+    expect(element.querySelector('select[name="assignedUserId"]')?.textContent).toContain('Commis Cuisine');
+    zone.run(() => {
+      component.newTask = {
+        itemId: 1, assignedUserId: 3, quantity: 1.5, priority: 'NORMALE',
+        taskDate: component.selectedDate, comment: 'Sans sel'
+      };
+      component.submitTask();
+    });
+
+    const creation = http.expectOne((request) => request.url.endsWith('/tasks') && request.method === 'POST');
+    expect(creation.request.body.assignedUserId).toBe(3);
+    const task = {
+      id: 7, itemId: 1, itemName: 'Préparer les carottes', itemUnit: 'kg',
+      categoryId: 1, categoryName: 'Légumes', quantity: 1.5, priority: 'NORMALE',
+      status: 'A_FAIRE', comment: 'Sans sel', taskDate: component.selectedDate,
+      assignedUserId: 3, assignedUserName: 'Commis Cuisine'
+    };
+    zone.run(() => {
+      creation.flush(task);
+      http.expectOne((request) => request.url.endsWith('/tasks') && request.method === 'GET').flush([task]);
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('.task-card')?.textContent).toContain('1.5 kg');
+    expect(element.querySelector('.tasks-page > .success')?.textContent?.trim())
+      .toBe('Task created successfully.');
+  });
+
+  it('shows a translated error and disables submission when assignable users cannot be loaded', async () => {
+    localStorage.setItem('token', 'chef-test-token');
+    zone.run(() => {
+      component.userRole = 'CHEF';
+      component.loadFormData();
+      http.expectOne('http://localhost:8080/api/v1/items').flush([]);
+      http.expectOne('http://localhost:8080/api/v1/users/assignable')
+        .flush({}, { status: 403, statusText: 'Forbidden' });
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector<HTMLButtonElement>('.create-task-form button[type="submit"]')?.disabled)
+      .toBe(true);
+    expect(element.querySelector('.form-message')?.textContent).toContain('utilisateurs assignables');
+    TestBed.inject(LanguageService).setLanguage('nl');
+    await fixture.whenStable();
+    expect(element.querySelector('.form-message')?.textContent).toContain('toewijsbare gebruikers');
   });
 });

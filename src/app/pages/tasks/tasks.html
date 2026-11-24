@@ -64,7 +64,7 @@
                 : 'tasks.form.noUsers') }}
           </option>
           @for (user of users; track user.id) {
-            <option [ngValue]="user.id">{{ user.name }} — {{ i18n.roleLabel(user.role) }}</option>
+            <option [ngValue]="user.id">{{ user.name }}</option>
           }
         </select>
         @if (fieldErrors.assignedUserId) {
@@ -273,7 +273,7 @@
 
           <p>
             {{ i18n.t('tasks.card.quantity') }}
-            <strong>{{ i18n.formatNumber(task.quantity) }} {{ task.unit }}</strong>
+            <strong>{{ i18n.formatNumber(task.quantity) }} {{ task.itemUnit }}</strong>
           </p>
 
           <p>

@@ -124,7 +124,7 @@ describe('App', () => {
       categoryId: 1,
       categoryName: 'Légumes',
       quantity: 2,
-      unit: 'kg',
+      itemUnit: 'kg',
       priority: 'NORMALE',
       status: 'A_FAIRE',
       comment: '',
