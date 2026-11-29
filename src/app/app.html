@@ -16,6 +16,10 @@
   <app-login></app-login>
 
   @if (isLoggedIn) {
-    <app-tasks></app-tasks>
+    <nav class="main-navigation" aria-label="Kitchenstaff">
+      <a routerLink="/tasks" routerLinkActive="active">{{ i18n.t('billing.nav.tasks') }}</a>
+      <a routerLink="/pro" routerLinkActive="active">{{ i18n.t('billing.nav.pro') }}</a>
+    </nav>
+    <router-outlet></router-outlet>
   }
 </div>

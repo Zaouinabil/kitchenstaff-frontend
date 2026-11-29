@@ -1,0 +1,86 @@
+<section class="billing-page" aria-labelledby="billing-title">
+  <header>
+    <p class="test-badge">{{ i18n.t('billing.testBadge') }}</p>
+    <h2 id="billing-title">{{ i18n.t('billing.title') }}</h2>
+    <p>{{ i18n.t('billing.description') }}</p>
+  </header>
+
+  <p class="test-notice">{{ i18n.t('billing.testNotice') }}</p>
+
+  @if (returnMode === 'success' && !confirmed) {
+    <div class="return-notice" role="status">
+      <h3>{{ i18n.t('billing.return.success.title') }}</h3>
+      <p>{{ i18n.t('billing.return.success.message') }}</p>
+      <p>{{ i18n.t('billing.return.wait') }}</p>
+    </div>
+  }
+  @if (returnMode === 'cancel') {
+    <div class="return-notice" role="status">
+      <h3>{{ i18n.t('billing.return.cancel.title') }}</h3>
+      <p>{{ i18n.t('billing.return.cancel.message') }}</p>
+    </div>
+  }
+
+  <div class="billing-grid">
+    <article class="offer-card">
+      <p class="price">{{ i18n.t('billing.price') }}</p>
+      <p class="period">{{ i18n.t('billing.period') }}</p>
+      <ul>
+        <li>{{ i18n.t('billing.benefit.tasks') }}</li>
+        <li>{{ i18n.t('billing.benefit.team') }}</li>
+        <li>{{ i18n.t('billing.benefit.languages') }}</li>
+      </ul>
+      <p class="price-note">{{ i18n.t('billing.priceNote') }}</p>
+      @if (loggedIn && isAdmin && subscription?.establishment && checkoutAvailableForStatus && !confirmed) {
+        <button class="subscribe-button" type="button" [disabled]="!canSubscribe" (click)="subscribe()">
+          {{ i18n.t(redirecting ? 'billing.redirecting' : subscription?.status === 'pending' || subscription?.status === 'incomplete' ? 'billing.resume' : 'billing.subscribe') }}
+        </button>
+      }
+    </article>
+
+    <article class="status-card" aria-live="polite">
+      @if (!loggedIn) {
+        <p>{{ i18n.t('billing.loginRequired') }}</p>
+      } @else if (!isAdmin) {
+        <p class="access-notice">{{ i18n.t('billing.adminOnly') }}</p>
+      } @else {
+        <h3>{{ i18n.t('billing.status.title') }}</h3>
+        @if (loading) {
+          <p role="status">{{ i18n.t('billing.loading') }}</p>
+        }
+        @if (errorKey) {
+          <p class="error" role="alert">{{ i18n.t(errorKey) }}</p>
+        }
+        @if (subscription) {
+          <p class="subscription-status" [class.confirmed]="confirmed">{{ i18n.t(statusKey) }}</p>
+          @if (confirmed) {
+            <p class="confirmation-message">{{ i18n.t('billing.confirmed') }}</p>
+          }
+          @if (subscription.cancelAtPeriodEnd) {
+            <p>{{ i18n.t('billing.cancelAtPeriodEnd') }}</p>
+          }
+          @if (!subscription.configured) {
+            <p class="configuration-notice">{{ i18n.t('billing.unavailable') }}</p>
+          }
+          @if (subscription.establishment) {
+            <h4>{{ i18n.t('billing.establishment') }}</h4>
+            <p class="establishment-name">{{ subscription.establishment.name }}</p>
+          } @else {
+            <form (ngSubmit)="saveEstablishment()">
+              <label for="establishment-name">{{ i18n.t('billing.establishment.name') }}</label>
+              <input id="establishment-name" name="establishmentName" [(ngModel)]="establishmentName"
+                maxlength="120" required [placeholder]="i18n.t('billing.establishment.placeholder')" />
+              <p class="form-hint">{{ i18n.t('billing.establishment.hint') }}</p>
+              <button type="submit" [disabled]="saving || loading || !establishmentName.trim()">
+                {{ i18n.t(saving ? 'billing.establishment.saving' : 'billing.establishment.save') }}
+              </button>
+            </form>
+          }
+        }
+        <button class="refresh-button" type="button" [disabled]="loading || saving || redirecting" (click)="refreshStatus()">
+          {{ i18n.t('billing.refresh') }}
+        </button>
+      }
+    </article>
+  </div>
+</section>

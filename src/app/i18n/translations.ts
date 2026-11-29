@@ -1,6 +1,7 @@
 import { loginEn, loginFr, loginNl } from './login.translations';
 import { tasksEn, tasksFr, tasksNl } from './tasks.translations';
 import { dashboardEn, dashboardFr, dashboardNl } from './dashboard.translations';
+import { billingEn, billingFr, billingNl } from './billing.translations';
 
 const commonFr = {
   'common.language': 'Langue',
@@ -47,12 +48,12 @@ const commonNl = {
   'common.role.commis': 'Keukenmedewerker'
 } satisfies Record<keyof typeof commonFr, string>;
 
-export type TranslationKey = keyof typeof commonFr | keyof typeof loginFr | keyof typeof tasksFr | keyof typeof dashboardFr;
+export type TranslationKey = keyof typeof commonFr | keyof typeof loginFr | keyof typeof tasksFr | keyof typeof dashboardFr | keyof typeof billingFr;
 export type Language = 'fr' | 'en' | 'nl';
 
 // All languages must cover the same keys. French is also the runtime fallback.
 export const TRANSLATIONS = {
-  fr: { ...commonFr, ...loginFr, ...tasksFr, ...dashboardFr },
-  en: { ...commonEn, ...loginEn, ...tasksEn, ...dashboardEn },
-  nl: { ...commonNl, ...loginNl, ...tasksNl, ...dashboardNl }
+  fr: { ...commonFr, ...loginFr, ...tasksFr, ...dashboardFr, ...billingFr },
+  en: { ...commonEn, ...loginEn, ...tasksEn, ...dashboardEn, ...billingEn },
+  nl: { ...commonNl, ...loginNl, ...tasksNl, ...dashboardNl, ...billingNl }
 } satisfies Record<Language, Record<TranslationKey, string>>;

@@ -1,0 +1,32 @@
+:host { display: block; }
+.billing-page { margin-top: 24px; }
+header h2 { margin: 10px 0; font-size: 2rem; }
+header > p { line-height: 1.6; }
+.test-badge { display: inline-block; margin: 0; padding: 6px 10px; border-radius: 6px; background: #fef3c7; color: #78350f; font-size: .8rem; font-weight: 700; letter-spacing: .04em; }
+.test-notice, .return-notice { padding: 16px 20px; border-radius: 10px; line-height: 1.5; }
+.test-notice { background: #fffbeb; border: 1px solid #fcd34d; }
+.return-notice { margin: 18px 0; background: #eff6ff; border: 1px solid #bfdbfe; }
+.return-notice h3 { margin-top: 0; }
+.return-notice p:last-child { margin-bottom: 0; }
+.billing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.offer-card, .status-card { background: #fff; padding: 28px; border: 1px solid #d1d5db; border-radius: 12px; }
+.price { font-size: 2.8rem; font-weight: 750; margin: 0; color: #111827; }
+.period { margin: 8px 0 24px; color: #4b5563; }
+ul { padding-left: 20px; line-height: 1.65; }
+li { margin-bottom: 10px; }
+.price-note, .form-hint { color: #4b5563; font-size: .9rem; line-height: 1.5; }
+.status-card h3 { margin-top: 0; }
+.subscription-status { display: inline-block; padding: 9px 12px; border-radius: 8px; background: #f3f4f6; font-weight: 600; }
+.subscription-status.confirmed { background: #dcfce7; color: #166534; }
+.confirmation-message { color: #166534; line-height: 1.5; }
+.configuration-notice, .access-notice { line-height: 1.6; }
+.error { padding: 12px; background: #fef2f2; color: #991b1b; border-radius: 8px; line-height: 1.5; }
+.establishment-name { overflow-wrap: anywhere; }
+label { display: block; margin-top: 18px; margin-bottom: 8px; font-weight: 600; }
+input { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid #9ca3af; border-radius: 8px; font: inherit; }
+button { min-height: 44px; padding: 10px 16px; border: 1px solid #1d4ed8; border-radius: 8px; background: #1d4ed8; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible, input:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+.subscribe-button { width: 100%; margin-top: 14px; }
+.refresh-button { margin-top: 22px; background: #fff; color: #1d4ed8; }
+@media (max-width: 720px) { .billing-grid { grid-template-columns: 1fr; gap: 16px; } .offer-card, .status-card { padding: 22px; } }

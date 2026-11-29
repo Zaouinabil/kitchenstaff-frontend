@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { Login } from './pages/login/login';
-import { TasksPage } from './pages/tasks/tasks';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LanguageService } from './i18n/language.service';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [Login, TasksPage],
+  imports: [Login, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
