@@ -5,6 +5,8 @@ import { NgZone, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { routes } from './app.routes';
 
 import { App } from './app';
 
@@ -19,10 +21,12 @@ describe('App', () => {
       providers: [
         provideZoneChangeDetection(),
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        provideRouter(routes)
       ]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    await TestBed.inject(Router).navigateByUrl('/tasks');
   });
 
   afterEach(() => {
@@ -156,5 +160,45 @@ describe('App', () => {
     expect(element.querySelector<HTMLSelectElement>('#language')?.value).toBe('nl');
     expect(element.querySelector('.login-card h2')?.textContent?.trim()).toBe('Aanmelden');
     expect(localStorage.getItem('kitchenstaff.language')).toBe('nl');
+  });
+
+  it('preserves the Stripe return route through login and waits for backend confirmation', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/billing/success?status=active&session_id=untrusted');
+    const fixture = TestBed.createComponent(App);
+    const zone = TestBed.inject(NgZone);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    http.expectNone((request) => request.url.includes('/billing/'));
+
+    zone.run(() => {
+      const email = element.querySelector<HTMLInputElement>('#email')!;
+      const password = element.querySelector<HTMLInputElement>('#password')!;
+      email.value = 'admin@example.test';
+      email.dispatchEvent(new Event('input'));
+      password.value = 'test-only';
+      password.dispatchEvent(new Event('input'));
+      element.querySelector<HTMLButtonElement>('.login-form button')!.click();
+    });
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    zone.run(() => http.expectOne('http://localhost:8080/api/v1/auth/login').flush({
+      userId: 1, name: 'Demo Admin', email: 'admin@example.test', role: 'ADMIN',
+      token: 'test-token', tokenType: 'Bearer', message: 'Signed in'
+    }));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(router.url).toContain('/billing/success');
+    const status = http.expectOne('http://localhost:8080/api/v1/billing/subscription');
+    zone.run(() => status.flush({
+      configured: true, testMode: true, amount: 1990, currency: 'EUR', interval: 'month',
+      establishment: { id: 1, name: 'Demo restaurant' }, status: 'pending',
+      confirmed: false, cancelAtPeriodEnd: false
+    }));
+    await fixture.whenStable();
+    expect(element.querySelector('app-billing')).not.toBeNull();
+    expect(element.querySelector('.confirmation-message')).toBeNull();
+    expect(element.querySelector('.subscription-status')?.textContent).toContain('Confirmation en attente');
+    http.expectNone((request) => request.url.includes('/tasks'));
+    fixture.destroy();
   });
 });
