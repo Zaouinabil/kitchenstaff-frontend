@@ -33,6 +33,8 @@ export class TasksPage implements OnInit, OnDestroy {
   optionsLoading = false;
   creatingTask = false;
   editingTaskId: number | null = null;
+  showTaskForm = false;
+  pendingTaskIds: number[] = [];
 
   summary: TaskSummary = this.getEmptySummary();
 
@@ -191,6 +193,10 @@ export class TasksPage implements OnInit, OnDestroy {
   }
 
   submitTask() {
+    if (this.creatingTask) {
+      return;
+    }
+
     if (!this.canCreateTask) {
       this.formErrorMessageKey = 'tasks.error.managementForbidden';
       return;
@@ -284,6 +290,7 @@ export class TasksPage implements OnInit, OnDestroy {
     }
 
     this.editingTaskId = task.id;
+    this.showTaskForm = true;
     this.newTask = {
       itemId: task.itemId,
       assignedUserId: task.assignedUserId,
@@ -299,6 +306,15 @@ export class TasksPage implements OnInit, OnDestroy {
 
   cancelEdit() {
     this.resetTaskForm();
+  }
+
+  toggleTaskForm() {
+    if (this.showTaskForm && this.editingTaskId === null) {
+      this.resetTaskForm();
+      return;
+    }
+
+    this.showTaskForm = true;
   }
 
   loadTasks() {
@@ -383,7 +399,9 @@ export class TasksPage implements OnInit, OnDestroy {
   }
 
   startTask(taskId: number) {
-    this.tasksService.startTask(taskId).subscribe({
+    if (this.isTaskBusy(taskId)) return;
+    this.setTaskBusy(taskId, true);
+    this.tasksService.startTask(taskId).pipe(finalize(() => this.setTaskBusy(taskId, false))).subscribe({
       next: () => {
         this.loadTasks();
         this.actionMessageKey = 'tasks.success.start';
@@ -396,7 +414,9 @@ export class TasksPage implements OnInit, OnDestroy {
   }
 
   completeTask(taskId: number) {
-    this.tasksService.completeTask(taskId).subscribe({
+    if (this.isTaskBusy(taskId)) return;
+    this.setTaskBusy(taskId, true);
+    this.tasksService.completeTask(taskId).pipe(finalize(() => this.setTaskBusy(taskId, false))).subscribe({
       next: () => {
         this.loadTasks();
         this.actionMessageKey = 'tasks.success.complete';
@@ -414,7 +434,9 @@ export class TasksPage implements OnInit, OnDestroy {
       return;
     }
 
-    this.tasksService.cancelTask(taskId).subscribe({
+    if (this.isTaskBusy(taskId)) return;
+    this.setTaskBusy(taskId, true);
+    this.tasksService.cancelTask(taskId).pipe(finalize(() => this.setTaskBusy(taskId, false))).subscribe({
       next: () => {
         this.loadTasks();
         this.actionMessageKey = 'tasks.success.cancel';
@@ -432,14 +454,15 @@ export class TasksPage implements OnInit, OnDestroy {
       return;
     }
 
-    if (!confirm(this.i18n.t('tasks.confirm.delete'))) {
+    if (this.isTaskBusy(taskId) || !confirm(this.i18n.t('tasks.confirm.delete'))) {
       return;
     }
 
     this.errorMessageKey = '';
     this.actionMessageKey = '';
+    this.setTaskBusy(taskId, true);
 
-    this.tasksService.deleteTask(taskId).subscribe({
+    this.tasksService.deleteTask(taskId).pipe(finalize(() => this.setTaskBusy(taskId, false))).subscribe({
       next: () => {
         if (this.editingTaskId === taskId) {
           this.resetTaskForm();
@@ -471,6 +494,17 @@ export class TasksPage implements OnInit, OnDestroy {
     this.newTask = this.getEmptyTaskForm();
     this.formErrorMessageKey = '';
     this.fieldErrors = {};
+    this.showTaskForm = false;
+  }
+
+  isTaskBusy(taskId: number): boolean {
+    return this.pendingTaskIds.includes(taskId);
+  }
+
+  private setTaskBusy(taskId: number, busy: boolean) {
+    this.pendingTaskIds = busy
+      ? [...this.pendingTaskIds, taskId]
+      : this.pendingTaskIds.filter((pendingId) => pendingId !== taskId);
   }
 
   private getTodayDate(): string {

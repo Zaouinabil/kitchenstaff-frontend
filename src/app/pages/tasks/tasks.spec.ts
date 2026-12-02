@@ -46,8 +46,10 @@ describe('TasksPage', () => {
     const language = TestBed.inject(LanguageService);
     zone.run(() => {
       component.userRole = 'ADMIN';
+      component.showTaskForm = true;
       component.submitTask();
     });
+    zone.run(() => fixture.detectChanges());
     await fixture.whenStable();
 
     language.setLanguage('en');
@@ -72,10 +74,14 @@ describe('TasksPage', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    const inProgress = Array.from(element.querySelectorAll<HTMLButtonElement>('.status-filters button'))
-      .find((button) => button.textContent?.trim() === 'Bezig');
+    const statusFilter = element.querySelector<HTMLSelectElement>('#task-status-filter')!;
+    const inProgress = Array.from(statusFilter.options)
+      .find((option) => option.textContent?.trim() === 'Bezig');
     expect(inProgress).toBeDefined();
-    zone.run(() => inProgress!.click());
+    zone.run(() => {
+      statusFilter.value = inProgress!.value;
+      statusFilter.dispatchEvent(new Event('change'));
+    });
 
     const filtered = http.expectOne((request) => request.url.endsWith('/tasks')
       && request.params.get('status') === 'EN_COURS');
@@ -103,11 +109,13 @@ describe('TasksPage', () => {
       component.users = [{
         id: 3, name: 'Commis Cuisine'
       }];
+      component.showTaskForm = true;
       component.newTask = {
         itemId: 1, assignedUserId: 3, quantity: 1.5, priority: 'NORMALE',
         taskDate: '2026-11-15', comment: 'Sans sel'
       };
     });
+    fixture.detectChanges();
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const priority = element.querySelector<HTMLSelectElement>('select[name="priority"]')!;
@@ -130,12 +138,14 @@ describe('TasksPage', () => {
       http.expectOne((request) => request.url.endsWith('/tasks') && request.method === 'GET').flush([]);
     });
     await fixture.whenStable();
-    expect(element.querySelector('.tasks-page > .success')?.textContent?.trim())
+    zone.run(() => fixture.detectChanges());
+    expect(component.actionMessage).toBe('Task created successfully.');
+    expect(element.querySelector('.notice-success')?.textContent?.trim())
       .toBe('Task created successfully.');
 
     language.setLanguage('nl');
     await fixture.whenStable();
-    expect(element.querySelector('.tasks-page > .success')?.textContent?.trim()).toBe('Taak aangemaakt.');
+    expect(element.querySelector('.notice-success')?.textContent?.trim()).toBe('Taak aangemaakt.');
   });
 
   it('lets a CHEF assign a task using the limited user endpoint and renders the API item unit', async () => {
@@ -161,6 +171,9 @@ describe('TasksPage', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
+    zone.run(() => element.querySelector<HTMLButtonElement>('.header-actions .button-primary')!.click());
+    fixture.detectChanges();
+    await fixture.whenStable();
     expect(element.querySelector<HTMLButtonElement>('.create-task-form button[type="submit"]')?.disabled)
       .toBe(false);
     expect(element.querySelector('select[name="assignedUserId"]')?.textContent).toContain('Commis Cuisine');
@@ -185,27 +198,59 @@ describe('TasksPage', () => {
       http.expectOne((request) => request.url.endsWith('/tasks') && request.method === 'GET').flush([task]);
     });
     await fixture.whenStable();
+    zone.run(() => fixture.detectChanges());
+    expect(component.tasks).toHaveLength(1);
     expect(element.querySelector('.task-card')?.textContent).toContain('1.5 kg');
-    expect(element.querySelector('.tasks-page > .success')?.textContent?.trim())
+    expect(element.querySelector('.notice-success')?.textContent?.trim())
       .toBe('Task created successfully.');
   });
 
   it('shows a translated error and disables submission when assignable users cannot be loaded', async () => {
+    fixture.destroy();
     localStorage.setItem('token', 'chef-test-token');
+    localStorage.setItem('userRole', 'CHEF');
+    fixture = TestBed.createComponent(TasksPage);
+    component = fixture.componentInstance;
+    fixture.autoDetectChanges();
     zone.run(() => {
-      component.userRole = 'CHEF';
-      component.loadFormData();
       http.expectOne('http://localhost:8080/api/v1/items').flush([]);
       http.expectOne('http://localhost:8080/api/v1/users/assignable')
         .flush({}, { status: 403, statusText: 'Forbidden' });
+      http.expectOne((request) => request.url.endsWith('/tasks')).flush([]);
     });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
+    zone.run(() => element.querySelector<HTMLButtonElement>('.header-actions .button-primary')!.click());
+    await fixture.whenStable();
     expect(element.querySelector<HTMLButtonElement>('.create-task-form button[type="submit"]')?.disabled)
       .toBe(true);
     expect(element.querySelector('.form-message')?.textContent).toContain('utilisateurs assignables');
     TestBed.inject(LanguageService).setLanguage('nl');
     await fixture.whenStable();
     expect(element.querySelector('.form-message')?.textContent).toContain('toewijsbare gebruikers');
+  });
+
+  it('keeps the task form collapsed until requested by an authorized user', async () => {
+    fixture.destroy();
+    localStorage.setItem('userRole', 'ADMIN');
+    fixture = TestBed.createComponent(TasksPage);
+    component = fixture.componentInstance;
+    fixture.autoDetectChanges();
+    zone.run(() => {
+      http.expectOne('http://localhost:8080/api/v1/items').flush([]);
+      http.expectOne('http://localhost:8080/api/v1/users/assignable').flush([]);
+    });
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>('.header-actions .button-primary')!;
+    expect(element.querySelector('.create-task-form')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    zone.run(() => toggle.click());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(element.querySelector('.create-task-form')).not.toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 });

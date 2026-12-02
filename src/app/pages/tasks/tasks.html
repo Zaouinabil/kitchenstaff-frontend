@@ -1,149 +1,44 @@
-<section class="tasks-page">
-  <div class="tasks-header">
-    <div>
-      <h2>{{ i18n.t('tasks.title') }}</h2>
+<section class="tasks-page" aria-labelledby="tasks-title">
+  <header class="tasks-header">
+    <div class="header-copy">
+      <h2 id="tasks-title">{{ i18n.t('tasks.title') }}</h2>
       <p>{{ i18n.t('tasks.description') }}</p>
     </div>
-
-    <button type="button" (click)="loadTasks()">
-      {{ i18n.t('tasks.refresh') }}
-    </button>
-  </div>
-
-  @if (isCommis) {
-    <p class="role-info">
-      {{ i18n.t('tasks.commisHint') }}
-    </p>
-  }
-
-  @if (canCreateTask) {
-  <form class="create-task-form" (ngSubmit)="submitTask()">
-    <div class="form-heading">
-      <div>
-        <h3>{{ i18n.t(editingTaskId === null ? 'tasks.form.createTitle' : 'tasks.form.editTitle') }}</h3>
-        <p>
-          {{ i18n.t(editingTaskId === null
-            ? 'tasks.form.createHint'
-            : 'tasks.form.editHint') }}
-        </p>
+    <div class="header-actions">
+      <div class="date-control">
+        <label for="task-date-filter">{{ i18n.t('tasks.date') }}</label>
+        <div class="date-inputs">
+          <input
+            id="task-date-filter"
+            type="date"
+            [lang]="i18n.language()"
+            [ngModel]="selectedDate"
+            (ngModelChange)="changeDateFilter($event)"
+          />
+          <button class="button-secondary" type="button" (click)="resetDateFilter()">
+            {{ i18n.t('tasks.filters.today') }}
+          </button>
+        </div>
       </div>
-
-      @if (optionsLoading) {
-        <span class="form-loading">{{ i18n.t('tasks.form.loadingOptions') }}</span>
-      }
-    </div>
-
-    <div class="form-grid">
-      <label>
-        {{ i18n.t('tasks.form.item') }}
-        <select name="itemId" [(ngModel)]="newTask.itemId" required>
-          <option [ngValue]="null" disabled>
-            {{ i18n.t(optionsLoading
-              ? 'tasks.form.loadingItems'
-              : items.length > 0
-                ? 'tasks.form.selectItem'
-                : 'tasks.form.noItems') }}
-          </option>
-          @for (item of items; track item.id) {
-            <option [ngValue]="item.id">{{ item.name }} ({{ item.unit }})</option>
-          }
-        </select>
-        @if (fieldErrors.itemId) {
-          <p class="error field-error">{{ i18n.t(fieldErrors.itemId) }}</p>
-        }
-      </label>
-
-      <label>
-        {{ i18n.t('tasks.form.assignedUser') }}
-        <select name="assignedUserId" [(ngModel)]="newTask.assignedUserId" required>
-          <option [ngValue]="null" disabled>
-            {{ i18n.t(optionsLoading
-              ? 'tasks.form.loadingUsers'
-              : users.length > 0
-                ? 'tasks.form.selectUser'
-                : 'tasks.form.noUsers') }}
-          </option>
-          @for (user of users; track user.id) {
-            <option [ngValue]="user.id">{{ user.name }}</option>
-          }
-        </select>
-        @if (fieldErrors.assignedUserId) {
-          <p class="error field-error">{{ i18n.t(fieldErrors.assignedUserId) }}</p>
-        }
-      </label>
-
-      <label>
-        {{ i18n.t('tasks.quantity') }}
-        <input
-          name="quantity"
-          type="number"
-          [lang]="i18n.language()"
-          min="0.01"
-          step="0.01"
-          [(ngModel)]="newTask.quantity"
-          required
-        />
-        @if (fieldErrors.quantity) {
-          <p class="error field-error">{{ i18n.t(fieldErrors.quantity) }}</p>
-        }
-      </label>
-
-      <label>
-        {{ i18n.t('tasks.priority') }}
-        <select name="priority" [(ngModel)]="newTask.priority" required>
-          @for (priority of priorities; track priority.value) {
-            <option [ngValue]="priority.value">{{ priority.label }}</option>
-          }
-        </select>
-        @if (fieldErrors.priority) {
-          <p class="error field-error">{{ i18n.t(fieldErrors.priority) }}</p>
-        }
-      </label>
-
-      <label>
-        {{ i18n.t('tasks.date') }}
-        <input name="taskDate" type="date" [lang]="i18n.language()" [(ngModel)]="newTask.taskDate" required />
-        @if (fieldErrors.taskDate) {
-          <p class="error field-error">{{ i18n.t(fieldErrors.taskDate) }}</p>
-        }
-      </label>
-
-      <label class="comment-field">
-        {{ i18n.t('tasks.form.comment') }}
-        <textarea
-          name="comment"
-          rows="3"
-          [(ngModel)]="newTask.comment"
-          [placeholder]="i18n.t('tasks.form.commentPlaceholder')"
-        ></textarea>
-      </label>
-    </div>
-
-    @if (formErrorMessage) {
-      <p class="error form-message">{{ formErrorMessage }}</p>
-    }
-
-    <div class="form-actions">
-      @if (editingTaskId !== null) {
+      @if (canCreateTask && editingTaskId === null) {
         <button
+          class="button-primary"
           type="button"
-          class="secondary-button"
-          [disabled]="creatingTask"
-          (click)="cancelEdit()"
+          [attr.aria-expanded]="showTaskForm"
+          aria-controls="task-form-panel"
+          (click)="toggleTaskForm()"
         >
-          {{ i18n.t('tasks.form.cancelEdit') }}
+          {{ showTaskForm ? i18n.t('tasks.form.cancel') : '+ ' + i18n.t('tasks.form.createTitle') }}
         </button>
       }
-      <button
-        type="submit"
-        [disabled]="creatingTask || optionsLoading || items.length === 0 || users.length === 0"
-      >
-        {{ i18n.t(creatingTask
-          ? (editingTaskId === null ? 'tasks.form.creating' : 'tasks.form.updating')
-          : (editingTaskId === null ? 'tasks.form.create' : 'tasks.form.update')) }}
+      <button class="button-secondary refresh-button" type="button" [disabled]="loading" (click)="loadTasks()">
+        {{ i18n.t('tasks.refresh') }}
       </button>
     </div>
-  </form>
+  </header>
+
+  @if (isCommis) {
+    <p class="role-info">{{ i18n.t('tasks.commisHint') }}</p>
   }
 
   <section class="tasks-summary" [attr.aria-label]="i18n.t('tasks.summary.label')">
@@ -151,178 +46,218 @@
       <span>{{ i18n.t('tasks.summary.total') }}</span>
       <strong>{{ i18n.formatNumber(summary.total) }}</strong>
     </article>
-
     <article class="summary-card summary-todo">
       <span>{{ i18n.t('tasks.summary.todo') }}</span>
       <strong>{{ i18n.formatNumber(summary.todo) }}</strong>
     </article>
-
     <article class="summary-card summary-progress">
       <span>{{ i18n.t('tasks.summary.inProgress') }}</span>
       <strong>{{ i18n.formatNumber(summary.inProgress) }}</strong>
     </article>
-
     <article class="summary-card summary-completed">
       <span>{{ i18n.t('tasks.summary.completed') }}</span>
       <strong>{{ i18n.formatNumber(summary.completed) }}</strong>
     </article>
-
     <article class="summary-card summary-cancelled">
       <span>{{ i18n.t('tasks.summary.cancelled') }}</span>
       <strong>{{ i18n.formatNumber(summary.cancelled) }}</strong>
     </article>
   </section>
 
-  <div class="task-filters">
-    <div class="filter-group">
-      <label class="filter-label" for="task-date-filter">{{ i18n.t('tasks.date') }}</label>
-      <div class="date-filter">
-        <input
-          id="task-date-filter"
-          type="date"
-          [lang]="i18n.language()"
-          [ngModel]="selectedDate"
-          (ngModelChange)="changeDateFilter($event)"
-        />
-        <button type="button" (click)="resetDateFilter()">{{ i18n.t('tasks.filters.today') }}</button>
-      </div>
-    </div>
+  @if (canCreateTask && showTaskForm) {
+    <section class="form-panel" id="task-form-panel" aria-labelledby="task-form-title">
+      <form class="create-task-form" (ngSubmit)="submitTask()">
+        <div class="form-heading">
+          <div>
+            <h3 id="task-form-title">
+              {{ i18n.t(editingTaskId === null ? 'tasks.form.createTitle' : 'tasks.form.editTitle') }}
+            </h3>
+            <p>
+              {{ i18n.t(editingTaskId === null ? 'tasks.form.createHint' : 'tasks.form.editHint') }}
+            </p>
+          </div>
+          @if (optionsLoading) {
+            <span class="form-loading" role="status">{{ i18n.t('tasks.form.loadingOptions') }}</span>
+          }
+        </div>
 
-    <div class="filter-group">
-      <span class="filter-label">{{ i18n.t('tasks.filters.status') }}</span>
-      <div class="status-filters">
-        @for (filter of statusFilters; track filter.value) {
-          <button
-            type="button"
-            [class.active]="selectedStatus === filter.value"
-            (click)="changeStatusFilter(filter.value)"
-          >
-            {{ filter.label }}
-          </button>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="task-item">{{ i18n.t('tasks.form.item') }}</label>
+            <select id="task-item" name="itemId" [(ngModel)]="newTask.itemId" [attr.aria-describedby]="fieldErrors.itemId ? 'task-item-error' : null" required>
+              <option [ngValue]="null" disabled>
+                {{ i18n.t(optionsLoading ? 'tasks.form.loadingItems' : items.length > 0 ? 'tasks.form.selectItem' : 'tasks.form.noItems') }}
+              </option>
+              @for (item of items; track item.id) {
+                <option [ngValue]="item.id">{{ item.name }} ({{ item.unit }})</option>
+              }
+            </select>
+            @if (fieldErrors.itemId) {
+              <p class="error field-error" id="task-item-error" role="alert">{{ i18n.t(fieldErrors.itemId) }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-assignee">{{ i18n.t('tasks.form.assignedUser') }}</label>
+            <select id="task-assignee" name="assignedUserId" [(ngModel)]="newTask.assignedUserId" [attr.aria-describedby]="fieldErrors.assignedUserId ? 'task-assignee-error' : null" required>
+              <option [ngValue]="null" disabled>
+                {{ i18n.t(optionsLoading ? 'tasks.form.loadingUsers' : users.length > 0 ? 'tasks.form.selectUser' : 'tasks.form.noUsers') }}
+              </option>
+              @for (user of users; track user.id) {
+                <option [ngValue]="user.id">{{ user.name }}</option>
+              }
+            </select>
+            @if (fieldErrors.assignedUserId) {
+              <p class="error field-error" id="task-assignee-error" role="alert">{{ i18n.t(fieldErrors.assignedUserId) }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-quantity">{{ i18n.t('tasks.quantity') }}</label>
+            <input id="task-quantity" name="quantity" type="number" [lang]="i18n.language()" min="0.01" step="0.01" [(ngModel)]="newTask.quantity" [attr.aria-describedby]="fieldErrors.quantity ? 'task-quantity-error' : null" required />
+            @if (fieldErrors.quantity) {
+              <p class="error field-error" id="task-quantity-error" role="alert">{{ i18n.t(fieldErrors.quantity) }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-priority">{{ i18n.t('tasks.priority') }}</label>
+            <select id="task-priority" name="priority" [(ngModel)]="newTask.priority" [attr.aria-describedby]="fieldErrors.priority ? 'task-priority-error' : null" required>
+              @for (priority of priorities; track priority.value) {
+                <option [ngValue]="priority.value">{{ priority.label }}</option>
+              }
+            </select>
+            @if (fieldErrors.priority) {
+              <p class="error field-error" id="task-priority-error" role="alert">{{ i18n.t(fieldErrors.priority) }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="task-date">{{ i18n.t('tasks.date') }}</label>
+            <input id="task-date" name="taskDate" type="date" [lang]="i18n.language()" [(ngModel)]="newTask.taskDate" [attr.aria-describedby]="fieldErrors.taskDate ? 'task-date-error' : null" required />
+            @if (fieldErrors.taskDate) {
+              <p class="error field-error" id="task-date-error" role="alert">{{ i18n.t(fieldErrors.taskDate) }}</p>
+            }
+          </div>
+
+          <div class="form-field comment-field">
+            <label for="task-comment">{{ i18n.t('tasks.form.comment') }}</label>
+            <textarea id="task-comment" name="comment" rows="3" [(ngModel)]="newTask.comment" [placeholder]="i18n.t('tasks.form.commentPlaceholder')"></textarea>
+          </div>
+        </div>
+
+        @if (formErrorMessage) {
+          <p class="error form-message" role="alert">{{ formErrorMessage }}</p>
         }
-      </div>
-    </div>
 
-    <div class="filter-group">
-      <span class="filter-label">{{ i18n.t('tasks.priority') }}</span>
-      <div class="priority-filters">
-        @for (filter of priorityFilters; track filter.value) {
-          <button
-            type="button"
-            [class.active]="selectedPriority === filter.value"
-            (click)="changePriorityFilter(filter.value)"
-          >
-            {{ filter.label }}
+        <div class="form-actions">
+          <button class="button-secondary" type="button" [disabled]="creatingTask" (click)="cancelEdit()">
+            {{ i18n.t(editingTaskId === null ? 'tasks.form.cancel' : 'tasks.form.cancelEdit') }}
           </button>
-        }
-      </div>
-    </div>
-  </div>
+          <button class="button-primary" type="submit" [disabled]="creatingTask || optionsLoading || items.length === 0 || users.length === 0">
+            {{ i18n.t(creatingTask ? (editingTaskId === null ? 'tasks.form.creating' : 'tasks.form.updating') : (editingTaskId === null ? 'tasks.form.create' : 'tasks.form.update')) }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
 
-  <div class="task-search">
-    <label for="task-search-input">{{ i18n.t('tasks.search.label') }}</label>
+  <section class="task-toolbar" [attr.aria-label]="i18n.t('tasks.search.label')">
     <div class="search-control">
-      <input
-        id="task-search-input"
-        type="search"
-        [(ngModel)]="searchQuery"
-        [placeholder]="i18n.t('tasks.search.placeholder')"
-      />
-      @if (searchQuery) {
-        <button type="button" (click)="clearSearch()" [attr.aria-label]="i18n.t('tasks.search.clearLabel')">
-          {{ i18n.t('tasks.search.clear') }}
-        </button>
-      }
+      <label for="task-search-input">{{ i18n.t('tasks.search.label') }}</label>
+      <div class="search-input-row">
+        <input id="task-search-input" type="search" [(ngModel)]="searchQuery" [placeholder]="i18n.t('tasks.search.placeholder')" />
+        @if (searchQuery) {
+          <button class="button-secondary clear-search" type="button" (click)="clearSearch()" [attr.aria-label]="i18n.t('tasks.search.clearLabel')">
+            {{ i18n.t('tasks.search.clear') }}
+          </button>
+        }
+      </div>
     </div>
-  </div>
+    <div class="filter-control">
+      <label for="task-status-filter">{{ i18n.t('tasks.filters.status') }}</label>
+      <select id="task-status-filter" [ngModel]="selectedStatus" (ngModelChange)="changeStatusFilter($event)">
+        @for (filter of statusFilters; track filter.value) {
+          <option [ngValue]="filter.value">{{ filter.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="filter-control">
+      <label for="task-priority-filter">{{ i18n.t('tasks.priority') }}</label>
+      <select id="task-priority-filter" [ngModel]="selectedPriority" (ngModelChange)="changePriorityFilter($event)">
+        @for (filter of priorityFilters; track filter.value) {
+          <option [ngValue]="filter.value">{{ filter.label }}</option>
+        }
+      </select>
+    </div>
+  </section>
 
-  @if (loading && tasks.length === 0) {
-    <p class="info">{{ i18n.t('tasks.loading') }}</p>
+  @if (loading) {
+    <p class="info loading-message" role="status" aria-live="polite">{{ i18n.t('tasks.loading') }}</p>
   }
-
   @if (errorMessage) {
-    <p class="error">{{ errorMessage }}</p>
+    <p class="notice notice-error" role="alert">{{ errorMessage }}</p>
   }
-
   @if (actionMessage) {
-    <p class="success">{{ actionMessage }}</p>
+    <p class="notice notice-success" role="status">{{ actionMessage }}</p>
   }
-
   @if (!loading && filteredTasks.length === 0 && !errorMessage) {
-    <p class="info">{{ emptyTasksMessage }}</p>
+    <p class="empty-state" role="status">{{ emptyTasksMessage }}</p>
   }
 
   @if (filteredTasks.length > 0) {
-    <div class="tasks-list">
+    <section class="tasks-list" [attr.aria-label]="i18n.t('tasks.summary.label')">
       @for (task of filteredTasks; track task.id) {
-        <article class="task-card">
-          <div class="task-top">
-            <h3>{{ task.itemName }}</h3>
+        <article class="task-card" [attr.aria-busy]="isTaskBusy(task.id)">
+          <header class="task-card-heading">
+            <div class="task-identity">
+              <h3>{{ task.itemName }}</h3>
+              <p class="category">{{ task.categoryName }}</p>
+            </div>
+            <div class="task-badges">
+              <span class="status" [class.done]="task.status === 'TERMINEE'" [class.cancelled]="task.status === 'ANNULEE'" [class.in-progress]="task.status === 'EN_COURS'">
+                {{ i18n.statusLabel(task.status) }}
+              </span>
+              <span class="priority-badge" [class.priority-high]="task.priority === 'HAUTE'" [class.priority-urgent]="task.priority === 'URGENTE'">
+                {{ i18n.priorityLabel(task.priority) }}
+              </span>
+            </div>
+          </header>
 
-            <span
-              class="status"
-              [class.done]="task.status === 'TERMINEE'"
-              [class.cancelled]="task.status === 'ANNULEE'"
-              [class.in-progress]="task.status === 'EN_COURS'"
-            >
-              {{ i18n.statusLabel(task.status) }}
-            </span>
-          </div>
+          <dl class="task-details">
+            <div>
+              <dt>{{ i18n.t('tasks.card.quantity') }}</dt>
+              <dd>{{ i18n.formatNumber(task.quantity) }} {{ task.itemUnit }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('tasks.card.assignedTo') }}</dt>
+              <dd>{{ task.assignedUserName || i18n.t('tasks.card.unassigned') }}</dd>
+            </div>
+          </dl>
 
-          <p class="category">{{ task.categoryName }}</p>
-
-          <p>
-            {{ i18n.t('tasks.card.quantity') }}
-            <strong>{{ i18n.formatNumber(task.quantity) }} {{ task.itemUnit }}</strong>
-          </p>
-
-          <p>
-            {{ i18n.t('tasks.card.priority') }}
-            <strong>{{ i18n.priorityLabel(task.priority) }}</strong>
-          </p>
-
-          <p>
-            {{ i18n.t('tasks.card.assignedTo') }}
-            <strong>{{ task.assignedUserName || i18n.t('tasks.card.unassigned') }}</strong>
-          </p>
-
-          <p class="comment">
-            {{ task.comment }}
-          </p>
+          @if (task.comment) {
+            <p class="comment">{{ task.comment }}</p>
+          }
 
           <div class="task-actions">
             @if (canCreateTask) {
-              <button type="button" class="edit-button" (click)="editTask(task)">
-                {{ i18n.t('tasks.actions.edit') }}
-              </button>
+              <button class="action-edit" type="button" [disabled]="isTaskBusy(task.id)" (click)="editTask(task)">{{ i18n.t('tasks.actions.edit') }}</button>
             }
-
             @if (task.status === 'A_FAIRE') {
-              <button type="button" class="start-button" (click)="startTask(task.id)">
-                {{ i18n.t('tasks.actions.start') }}
-              </button>
+              <button class="action-start" type="button" [disabled]="isTaskBusy(task.id)" (click)="startTask(task.id)">{{ i18n.t('tasks.actions.start') }}</button>
             }
-
             @if (task.status === 'EN_COURS') {
-              <button type="button" class="done-button" (click)="completeTask(task.id)">
-                {{ i18n.t('tasks.actions.complete') }}
-              </button>
+              <button class="action-complete" type="button" [disabled]="isTaskBusy(task.id)" (click)="completeTask(task.id)">{{ i18n.t('tasks.actions.complete') }}</button>
             }
-
             @if (canCancelTask && task.status !== 'TERMINEE' && task.status !== 'ANNULEE') {
-              <button type="button" class="cancel-button" (click)="cancelTask(task.id)">
-                {{ i18n.t('tasks.actions.cancel') }}
-              </button>
+              <button class="action-cancel" type="button" [disabled]="isTaskBusy(task.id)" (click)="cancelTask(task.id)">{{ i18n.t('tasks.actions.cancel') }}</button>
             }
-
             @if (canDeleteTask) {
-              <button type="button" class="delete-button" (click)="deleteTask(task.id)">
-                {{ i18n.t('tasks.actions.delete') }}
-              </button>
+              <button class="action-delete" type="button" [disabled]="isTaskBusy(task.id)" (click)="deleteTask(task.id)">{{ i18n.t('tasks.actions.delete') }}</button>
             }
           </div>
         </article>
       }
-    </div>
+    </section>
   }
 </section>
