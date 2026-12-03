@@ -7,6 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Login } from './login';
+import { LanguageService } from '../../i18n/language.service';
 
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
@@ -45,7 +46,7 @@ describe('Login', () => {
     const element = fixture.nativeElement as HTMLElement;
     const email = element.querySelector<HTMLInputElement>('#email')!;
     const password = element.querySelector<HTMLInputElement>('#password')!;
-    const button = element.querySelector<HTMLButtonElement>('.login-form button')!;
+    const button = element.querySelector<HTMLButtonElement>('.submit-button')!;
 
     zone.run(() => {
       email.value = 'chef@kitchenstaff.test';
@@ -83,6 +84,31 @@ describe('Login', () => {
     expect(localStorage.getItem('token')).toBe('test-token');
   });
 
+  it('toggles password visibility with translated accessible labels', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const password = element.querySelector<HTMLInputElement>('#password')!;
+    const toggle = element.querySelector<HTMLButtonElement>('.password-toggle')!;
+
+    expect(password.type).toBe('password');
+    expect(toggle.getAttribute('aria-label')).toBe('Afficher le mot de passe');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    zone.run(() => toggle.click());
+    await fixture.whenStable();
+    expect(password.type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe('Masquer le mot de passe');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('en');
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-label')).toBe('Hide password');
+
+    language.setLanguage('nl');
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-label')).toBe('Wachtwoord verbergen');
+  });
+
   it('shows invalid credentials and re-enables the button after a rejected login', async () => {
     const request = await submitLogin();
 
@@ -90,7 +116,7 @@ describe('Login', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    const button = element.querySelector<HTMLButtonElement>('.login-form button')!;
+    const button = element.querySelector<HTMLButtonElement>('.submit-button')!;
     expect(button.disabled).toBe(false);
     expect(button.textContent).toContain('Se connecter');
     expect(element.querySelector('.error')?.textContent).toMatch(/identifiants|mot de passe/i);
@@ -104,7 +130,7 @@ describe('Login', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector<HTMLButtonElement>('.login-form button')?.disabled).toBe(false);
+    expect(element.querySelector<HTMLButtonElement>('.submit-button')?.disabled).toBe(false);
     expect(element.querySelector('.error')?.textContent).toMatch(/serveur|backend/i);
     expect(localStorage.getItem('token')).toBeNull();
   });

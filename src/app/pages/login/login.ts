@@ -16,6 +16,7 @@ export class Login {
   readonly i18n = inject(LanguageService);
   email = '';
   password = '';
+  showPassword = false;
   private errorKey: keyof typeof loginFr | '' = '';
   private loginSucceeded = false;
   loading = false;

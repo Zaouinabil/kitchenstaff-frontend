@@ -1,1 +1,128 @@
 /* You can add global styles to this file, and also import other style files */
+
+.app-shell app-login .login-page:has(.session-box) {
+	min-height: 0;
+	padding: 0;
+	place-items: stretch;
+	background: transparent;
+}
+
+.login-page:has(.session-box) {
+	min-height: 0;
+	padding: 10px 0;
+	place-items: stretch;
+	background: transparent;
+}
+
+.login-page:has(.session-box) .login-card {
+	display: flex;
+	width: 100%;
+	max-width: none;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 16px 24px;
+	padding: 14px 20px;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(28, 54, 45, 0.06);
+}
+
+.login-page:has(.session-box) .login-brand {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0 auto 0 0;
+}
+
+.login-page:has(.session-box) .session-box {
+	display: flex;
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 14px;
+	margin: 0;
+	padding: 12px 14px;
+	border: 1px solid #d9e5dd;
+	border-radius: 8px;
+	background: #f2f7f3;
+}
+
+.login-page:has(.session-box) .session-box p {
+	margin: 0;
+	color: #4c5d56;
+}
+
+.login-page:has(.session-box) .session-identity {
+	display: grid;
+	grid-template-columns: auto auto;
+	align-items: baseline;
+	gap: 3px 10px;
+}
+
+.login-page:has(.session-box) .session-label {
+	grid-column: 1 / -1;
+	font-size: 13px;
+}
+
+.login-page:has(.session-box) .session-box h3 {
+	margin: 0;
+	color: #203a31;
+	white-space: nowrap;
+}
+
+.login-page:has(.session-box) .session-role {
+	white-space: nowrap;
+}
+
+.login-page:has(.session-box) .logout-button {
+	width: auto;
+	min-height: 40px;
+	margin: 0;
+	padding: 9px 14px;
+	white-space: nowrap;
+}
+
+.login-page:has(.session-box) .error,
+.login-page:has(.session-box) .success {
+	flex: 1 0 100%;
+	margin: 0;
+}
+
+@media (max-width: 600px) {
+	.login-page:has(.session-box) .login-card {
+		align-items: stretch;
+		flex-direction: column;
+		gap: 12px;
+		padding: 14px;
+	}
+
+	.login-page:has(.session-box) .login-brand {
+		flex: 0 1 auto;
+		margin: 0;
+	}
+
+	.login-page:has(.session-box) .session-box {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.login-page:has(.session-box) .session-identity {
+		min-width: 0;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 3px;
+	}
+
+	.login-page:has(.session-box) .session-label {
+		grid-column: auto;
+	}
+
+	.login-page:has(.session-box) .session-box h3,
+	.login-page:has(.session-box) .session-role {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.login-page:has(.session-box) .logout-button {
+		grid-column: 2;
+		grid-row: 1;
+	}
+}

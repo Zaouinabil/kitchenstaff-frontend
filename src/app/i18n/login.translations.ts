@@ -1,7 +1,10 @@
 export const loginFr = {
   'login.title': 'Connexion',
+  'login.tagline': 'Organisez votre cuisine, simplement.',
   'login.email': 'Email',
   'login.password': 'Mot de passe',
+  'login.showPassword': 'Afficher le mot de passe',
+  'login.hidePassword': 'Masquer le mot de passe',
   'login.passwordPlaceholder': 'Votre mot de passe',
   'login.submitting': 'Connexion...',
   'login.submit': 'Se connecter',
@@ -18,8 +21,11 @@ export const loginFr = {
 
 export const loginEn = {
   'login.title': 'Sign in',
+  'login.tagline': 'Organize your kitchen, simply.',
   'login.email': 'Email',
   'login.password': 'Password',
+  'login.showPassword': 'Show password',
+  'login.hidePassword': 'Hide password',
   'login.passwordPlaceholder': 'Your password',
   'login.submitting': 'Signing in...',
   'login.submit': 'Sign in',
@@ -36,8 +42,11 @@ export const loginEn = {
 
 export const loginNl = {
   'login.title': 'Aanmelden',
+  'login.tagline': 'Organiseer uw keuken, eenvoudig.',
   'login.email': 'E-mail',
   'login.password': 'Wachtwoord',
+  'login.showPassword': 'Wachtwoord tonen',
+  'login.hidePassword': 'Wachtwoord verbergen',
   'login.passwordPlaceholder': 'Uw wachtwoord',
   'login.submitting': 'Bezig met aanmelden...',
   'login.submit': 'Aanmelden',

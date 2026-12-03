@@ -56,7 +56,7 @@ describe('App', () => {
 
     expect(selector).not.toBeNull();
     expect(Array.from(selector.options, (option) => option.value)).toEqual(['fr', 'en', 'nl']);
-    zone.run(() => element.querySelector<HTMLButtonElement>('.login-form button')!.click());
+    zone.run(() => element.querySelector<HTMLButtonElement>('.submit-button')!.click());
     await fixture.whenStable();
 
     const expectations = [
@@ -100,7 +100,7 @@ describe('App', () => {
       email.dispatchEvent(new Event('input'));
       password.value = 'password';
       password.dispatchEvent(new Event('input'));
-      element.querySelector<HTMLButtonElement>('.login-form button')!.click();
+      element.querySelector<HTMLButtonElement>('.submit-button')!.click();
     });
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -179,7 +179,7 @@ describe('App', () => {
       email.dispatchEvent(new Event('input'));
       password.value = 'test-only';
       password.dispatchEvent(new Event('input'));
-      element.querySelector<HTMLButtonElement>('.login-form button')!.click();
+      element.querySelector<HTMLButtonElement>('.submit-button')!.click();
     });
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     zone.run(() => http.expectOne('http://localhost:8080/api/v1/auth/login').flush({
