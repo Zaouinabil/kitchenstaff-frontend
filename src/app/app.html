@@ -18,6 +18,9 @@
   @if (isLoggedIn) {
     <nav class="main-navigation" aria-label="Kitchenstaff">
       <a routerLink="/tasks" routerLinkActive="active">{{ i18n.t('billing.nav.tasks') }}</a>
+      @if (isAdmin) {
+        <a routerLink="/employees" routerLinkActive="active">{{ i18n.t('employees.nav') }}</a>
+      }
       <a routerLink="/pro" routerLinkActive="active">{{ i18n.t('billing.nav.pro') }}</a>
     </nav>
     <router-outlet></router-outlet>

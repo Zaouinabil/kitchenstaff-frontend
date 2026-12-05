@@ -15,6 +15,18 @@ export interface AssignableUser {
   name: string;
 }
 
+export type EmployeeRole = 'CHEF' | 'COMMIS';
+
+export interface UpdateUserRequest {
+  name: string;
+  email: string;
+}
+
+export interface CreateUserRequest extends UpdateUserRequest {
+  password: string;
+  role: EmployeeRole;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -32,6 +44,41 @@ export class Users {
   findActive(): Observable<AssignableUser[]> {
     return this.http.get<AssignableUser[]>(`${this.apiUrl}/assignable`, {
       headers: this.getHeaders()
+    });
+  }
+
+  create(request: CreateUserRequest): Observable<User> {
+    return this.http.post<User>(this.apiUrl, request, {
+      headers: this.getHeaders(),
+      timeout: 15_000
+    });
+  }
+
+  update(id: number, request: UpdateUserRequest): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/${id}`, request, {
+      headers: this.getHeaders(),
+      timeout: 15_000
+    });
+  }
+
+  updateRole(id: number, role: EmployeeRole): Observable<User> {
+    return this.http.patch<User>(`${this.apiUrl}/${id}/role`, { role }, {
+      headers: this.getHeaders(),
+      timeout: 15_000
+    });
+  }
+
+  deactivate(id: number): Observable<User> {
+    return this.http.patch<User>(`${this.apiUrl}/${id}/deactivate`, null, {
+      headers: this.getHeaders(),
+      timeout: 15_000
+    });
+  }
+
+  reactivate(id: number): Observable<User> {
+    return this.http.patch<User>(`${this.apiUrl}/${id}/reactivate`, null, {
+      headers: this.getHeaders(),
+      timeout: 15_000
     });
   }
 

@@ -1,0 +1,133 @@
+<section class="employees-page" aria-labelledby="employees-title">
+  <header class="employees-header">
+    <div>
+      <h2 id="employees-title">{{ i18n.t('employees.title') }}</h2>
+      <p>{{ i18n.t('employees.description') }}</p>
+    </div>
+    @if (canManage) {
+      <div class="header-actions">
+        <button type="button" class="button-secondary" (click)="loadUsers()"
+          [disabled]="loading || saving">{{ i18n.t('employees.refresh') }}</button>
+        <button type="button" class="button-primary" (click)="openCreateForm()"
+          [disabled]="loading || saving || loadFailed" [attr.aria-expanded]="formMode === 'create'"
+          aria-controls="employee-form-panel">{{ i18n.t('employees.new') }}</button>
+      </div>
+    }
+  </header>
+
+  @if (successMessage) { <p class="success-message" role="status">{{ successMessage }}</p> }
+  @if (errorMessage) { <p class="error-message" role="alert">{{ errorMessage }}</p> }
+
+  @if (canManage) {
+    @if (formMode) {
+      <section id="employee-form-panel" class="form-panel" #formPanel tabindex="-1" aria-labelledby="employee-form-title">
+        <h3 id="employee-form-title">{{ i18n.t(formMode === 'create' ? 'employees.form.createTitle' : formMode === 'edit' ? 'employees.form.editTitle' : 'employees.form.roleTitle') }}</h3>
+        @if (formMode === 'role') { <p class="employee-context">{{ form.name }} — {{ form.email }}</p> }
+        <p class="hint">{{ i18n.t('employees.form.requiredHint') }}</p>
+        <form class="employee-form" (ngSubmit)="submitForm()" novalidate [attr.aria-busy]="saving">
+          <div class="form-grid">
+            @if (formMode !== 'role') {
+              <div class="form-field">
+                <label for="employee-name">{{ i18n.t('employees.name') }}</label>
+                <input id="employee-name" name="name" [(ngModel)]="form.name" required maxlength="100"
+                  autocomplete="off" [disabled]="saving" [attr.aria-invalid]="!!fieldErrors.name"
+                  [attr.aria-describedby]="fieldErrors.name ? 'employee-name-error' : null">
+                @if (fieldErrors.name) { <p id="employee-name-error" class="field-error">{{ i18n.t(fieldErrors.name) }}</p> }
+              </div>
+              <div class="form-field">
+                <label for="employee-email">{{ i18n.t('employees.email') }}</label>
+                <input id="employee-email" name="email" type="email" [(ngModel)]="form.email" required maxlength="150"
+                  autocomplete="off" autocapitalize="none" spellcheck="false" [disabled]="saving"
+                  [attr.aria-invalid]="!!fieldErrors.email" [attr.aria-describedby]="fieldErrors.email ? 'employee-email-error' : null">
+                @if (fieldErrors.email) { <p id="employee-email-error" class="field-error">{{ i18n.t(fieldErrors.email) }}</p> }
+              </div>
+            }
+            @if (formMode === 'create') {
+              <div class="form-field">
+                <label for="employee-password">{{ i18n.t('employees.form.password') }}</label>
+                <input id="employee-password" name="initialPassword" type="password" [(ngModel)]="form.password"
+                  required minlength="6" maxlength="255" autocomplete="new-password" [disabled]="saving"
+                  [attr.aria-invalid]="!!fieldErrors.password" aria-describedby="employee-password-hint employee-password-error">
+                <p id="employee-password-hint" class="hint">{{ i18n.t('employees.form.passwordHint') }}</p>
+                <p id="employee-password-error" class="field-error">{{ i18n.t(fieldErrors.password) }}</p>
+              </div>
+            }
+            @if (formMode !== 'edit') {
+              <div class="form-field">
+                <label for="employee-role">{{ i18n.t('employees.role') }}</label>
+                <select id="employee-role" name="role" [(ngModel)]="form.role" required [disabled]="saving"
+                  [attr.aria-invalid]="!!fieldErrors.role" [attr.aria-describedby]="fieldErrors.role ? 'employee-role-error' : null">
+                  @for (role of employeeRoles; track role) { <option [value]="role">{{ i18n.roleLabel(role) }}</option> }
+                </select>
+                @if (fieldErrors.role) { <p id="employee-role-error" class="field-error">{{ i18n.t(fieldErrors.role) }}</p> }
+              </div>
+            }
+          </div>
+          @if (formErrorMessage) { <p class="form-error error-message" role="alert">{{ formErrorMessage }}</p> }
+          <div class="form-actions">
+            <button type="button" class="button-secondary" (click)="closeForm()" [disabled]="saving">{{ i18n.t('employees.cancel') }}</button>
+            <button type="submit" class="button-primary" [disabled]="saving">
+              {{ i18n.t(saving ? 'employees.saving' : formMode === 'create' ? 'employees.create' : 'employees.save') }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (confirmationUser; as user) {
+      <section class="confirmation-panel" #confirmationPanel tabindex="-1" aria-labelledby="status-confirm-title" [attr.aria-busy]="saving">
+        <h3 id="status-confirm-title">{{ i18n.t(user.active ? 'employees.confirm.deactivateTitle' : 'employees.confirm.reactivateTitle') }}</h3>
+        <p>{{ i18n.t(user.active ? 'employees.confirm.deactivate' : 'employees.confirm.reactivate', { name: user.name }) }}</p>
+        <div class="form-actions">
+          <button type="button" class="button-secondary" (click)="cancelStatusChange()" [disabled]="saving">{{ i18n.t('employees.cancel') }}</button>
+          <button type="button" [class]="user.active ? 'button-danger' : 'button-primary'" (click)="confirmStatusChange()" [disabled]="saving">
+            {{ i18n.t(saving ? 'employees.saving' : user.active ? 'employees.deactivate' : 'employees.reactivate') }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <div class="employee-toolbar">
+      <div class="form-field">
+        <label for="employee-search">{{ i18n.t('employees.search') }}</label>
+        <input id="employee-search" type="search" [(ngModel)]="searchQuery" [placeholder]="i18n.t('employees.searchPlaceholder')">
+      </div>
+      <div class="form-field">
+        <label for="employee-role-filter">{{ i18n.t('employees.roleFilter') }}</label>
+        <select id="employee-role-filter" [(ngModel)]="selectedRole">
+          <option value="">{{ i18n.t('employees.allRoles') }}</option>
+          @for (role of roleFilters; track role) { <option [value]="role">{{ i18n.roleLabel(role) }}</option> }
+        </select>
+      </div>
+    </div>
+
+    @if (loading) {
+      <p class="empty-state" role="status">{{ i18n.t('employees.loading') }}</p>
+    } @else if (!loadFailed) {
+      <p class="result-count" role="status">{{ i18n.t('employees.count', { count: filteredUsers.length }) }}</p>
+      <div class="employee-list">
+        @for (user of filteredUsers; track user.id) {
+          <article class="employee-card" [attr.aria-labelledby]="'employee-title-' + user.id">
+            <div class="employee-identity">
+              <h3 [id]="'employee-title-' + user.id">{{ user.name }}</h3>
+              <p class="employee-email">{{ user.email }}</p>
+            </div>
+            <dl class="employee-details">
+              <div><dt>{{ i18n.t('employees.role') }}</dt><dd>{{ i18n.roleLabel(user.role) }}</dd></div>
+              <div><dt>{{ i18n.t('employees.status') }}</dt><dd><span class="status-badge" [class.inactive]="!user.active">{{ i18n.t(user.active ? 'employees.active' : 'employees.inactive') }}</span></dd></div>
+            </dl>
+            @if (isEmployee(user)) {
+              <div class="employee-actions" role="group" [attr.aria-label]="i18n.t('employees.actions') + ' — ' + user.name">
+                <button type="button" class="button-secondary" (click)="openEditForm(user)" [disabled]="saving">{{ i18n.t('employees.edit') }}</button>
+                <button type="button" class="button-secondary" (click)="openRoleForm(user)" [disabled]="saving">{{ i18n.t('employees.changeRole') }}</button>
+                <button type="button" [class]="user.active ? 'button-danger' : 'button-secondary'" (click)="requestStatusChange(user)" [disabled]="saving">{{ i18n.t(user.active ? 'employees.deactivate' : 'employees.reactivate') }}</button>
+              </div>
+            } @else { <p class="admin-notice">{{ i18n.t('employees.adminReadOnly') }}</p> }
+          </article>
+        } @empty {
+          <p class="empty-state">{{ i18n.t(users.length ? 'employees.emptyFiltered' : 'employees.empty') }}</p>
+        }
+      </div>
+    }
+  }
+</section>
